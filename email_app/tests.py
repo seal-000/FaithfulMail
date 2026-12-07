@@ -31,6 +31,14 @@ def _complete_event():
 
 
 class PageDesignTests(SimpleTestCase):
+    @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"])
+    def test_missing_page_shows_custom_404_with_home_link(self):
+        response = self.client.get("/page-that-does-not-exist")
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, "404.html")
+        self.assertContains(response, "This page got lost.", status_code=404)
+        self.assertContains(response, 'href="/"', status_code=404)
+
     def test_spheres_only_appear_when_signed_out(self):
         request = RequestFactory().get("/")
         request.session = {}

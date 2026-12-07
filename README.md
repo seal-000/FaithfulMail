@@ -18,6 +18,7 @@ FaithfulMail is a web application built with Django that helps users write profe
 - **Fact-preservation warnings**: Check user-specified names and recognizable dates, amounts, and links. Flagged rewrites are not saved to history.
 - **Reliable generation**: Stream an unverified preview, retry temporary failures, and fall back to a second Gemini model. Rewrites are limited to 100 per user per UTC day.
 - **Responsive Design**: A blue, responsive interface for desktop and mobile.
+- **Custom 404 page**: A helpful page for missing URLs when Django runs with `DEBUG=False`.
 - **Personalized User Experience**: User-specific session management and history tracking.
 - **Database Integration**: Scalable and secure data storage with PostgreSQL.
 - **Dynamic Animations**: Click the Three.js spheres on the signed-out landing page to create shockwaves. A static fallback and reduced-motion support are included.
