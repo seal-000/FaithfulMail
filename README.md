@@ -1,5 +1,5 @@
-# AI-Email Assistant
-AI-Email assistant, is a web application built with Django that helps users in writing professional emails in a short time
+# FaithfulMail
+FaithfulMail is a web application built with Django that helps users write professional emails in a short time.
 
 ## Table of Contents
   1. [Features](#features)
@@ -34,7 +34,7 @@ AI-Email assistant, is a web application built with Django that helps users in w
 
 ## Project Structure
 ```plaintext
-ai_email_assistant/
+faithful-mail/
 │
 ├── email_app/                
 │   ├── __init__.py
@@ -107,8 +107,8 @@ ai_email_assistant/
 ### Steps
 1. Clone the repository:
    ```bash
-   git clone https://github.com/seal-000/ai_email_assistant.git
-   cd ai-mail-assistant
+   git clone https://github.com/seal-000/FaithfulMail.git faithful-mail
+   cd faithful-mail
    ```
 2. Set up a virtual environment:
    ```bash
@@ -127,6 +127,7 @@ ai_email_assistant/
    AUTH0_DOMAIN=your-auth0-domain
 
    DB_NAME=your-database-name
+   DB_USER=your-database-user
    DB_PASSWORD=your-database-password
    DB_HOST=your-database-host
    DB_PORT=your-database-port
@@ -134,6 +135,11 @@ ai_email_assistant/
    HUGGING_FACE_API_KEY=your-hugging-face-key
    
    ```
+
+   For Neon, use the username and password from your Neon connection details and add
+   `PGSSLMODE=require` to enforce SSL. If `DB_USER` is omitted, it defaults to `postgres`.
+   The Hugging Face token needs Inference Providers permission. Email text is sent to
+   an inference provider using `deepseek-ai/DeepSeek-V4.1-Flash`; usage may incur charges.
 
 5. Run database migrations:
    ```bash

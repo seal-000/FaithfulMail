@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script src="https://cdn.tailwindcss.com"></script>
-    <title>AI-Mail Assistant</title>
+    <title>FaithfulMail</title>
 
     <script>
       tailwind.config = {
@@ -31,7 +31,7 @@
   <body class="bg-blue-100 min-h-screen flex flex-col items-center">
 
     <header class="w-full bg-blue-200 p-4  flex justify-between items-center">
-      <h1 class="text-xl font-bold">AI-Mail Assistant</h1>
+      <h1 class="text-xl font-bold">FaithfulMail</h1>
       {% if session %}
       <a href="/history" class="text-blue-700 hover:underline">History</a>
       {% endif %}
@@ -60,13 +60,14 @@
           <!-- Form Start -->
           <form method="post" class="space-y-6">
             {% csrf_token %}
+            {{ form.non_field_errors }}
         
             <!-- Custom rendering of textarea qsLogoutBtn-->
             <div class="space-y-2">
                 <label for="id_text_to_rephrase" class="text-lg font-medium text-gray-700">Enter text to convert into a professional email:</label>
                 <textarea name="text_to_rephrase" id="id_text_to_rephrase" 
                           class="w-full p-4 h-40 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
-                          placeholder="Enter your text here..."></textarea>
+                          placeholder="Enter your text here...">{{ form.text_to_rephrase.value|default_if_none:'' }}</textarea>
             </div>
         
             <!-- Submit Button -->
@@ -87,7 +88,7 @@
       {% else %}
         <section>
           <div class="flex items-center justify-center text-center">
-            <span class="text-5xl font-semibold">Welcome to AI Mail Assistant</span>
+            <span class="text-5xl font-semibold">Welcome to FaithfulMail</span>
             <span class="animate-wave ml-2 text-7xl">👋</span>
           </div>
 
@@ -95,7 +96,7 @@
             Our platform is equipped with advanced algorithms to ensure a seamless experience, 
             allowing you to focus on what matters most. 
             Whether you're managing work-related emails or personal communications, 
-            AI Mail Assistant offers the support you need to stay on top of your tasks with ease.
+            FaithfulMail offers the support you need to stay on top of your tasks with ease.
           </p>
 
           <p>You are not logged in.</p>

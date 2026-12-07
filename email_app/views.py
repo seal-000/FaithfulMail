@@ -1,14 +1,16 @@
 import json
+import logging
 from authlib.integrations.django_client import OAuth
 from django.conf import settings
 from django.shortcuts import redirect, render, redirect
 from django.urls import reverse
 from urllib.parse import quote_plus, urlencode
 from .forms import RephraseForm
-from .utils.huggingface import rephrase_text
+from .utils.huggingface import RephraseError, rephrase_text
 from .models import RephrasedText
 
 oauth = OAuth()
+logger = logging.getLogger(__name__)
 
 oauth.register(
     "auth0",
@@ -34,17 +36,21 @@ def index(request):
         form = RephraseForm(request.POST)
         if form.is_valid():
             text = form.cleaned_data['text_to_rephrase']
-            rephrased_text = rephrase_text(text)
-
-            if session_user:
-                email = session_user.get('userinfo', {}).get('email')
-                if email:
-                    # Save the rephrased text to the database
-                    RephrasedText.objects.create(
-                        user_email=email,
-                        original_text=text,
-                        rephrased_text=rephrased_text,
-                    )
+            try:
+                rephrased_text = rephrase_text(text)
+            except RephraseError:
+                logger.exception("Email rephrasing failed")
+                form.add_error(None, "Could not rephrase your email. Please try again later.")
+            else:
+                if session_user:
+                    email = session_user.get('userinfo', {}).get('email')
+                    if email:
+                        # Save the rephrased text to the database
+                        RephrasedText.objects.create(
+                            user_email=email,
+                            original_text=text,
+                            rephrased_text=rephrased_text,
+                        )
 
     else:
         form = RephraseForm()
