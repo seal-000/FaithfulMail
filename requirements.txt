@@ -1,5 +1,5 @@
 authlib ~= 1.2
 django ~= 4.2
 python-dotenv ~= 1.0
-requests ~= 2.31
+google-genai ~= 3.7
 psycopg2-binary ~= 2.9
