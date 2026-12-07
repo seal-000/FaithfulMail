@@ -13,11 +13,14 @@ FaithfulMail is a web application built with Django that helps users write profe
 
 ## Features
 - **User Authentication**: Secure login using Auth0, with Google and email-based authentication.
-- **AI-Powered Rephrasing**:Transform plain text into professionally worded emails using a custom Hugging Face model.
-- **Responsive Design**: Optimized for all devices with Tailwind CSS.
+- **AI-Powered Rephrasing**: Transform plain text into professionally worded emails using Gemini.
+- **Tone choices**: Choose a professional, friendly, formal, or concise tone for your rewrite.
+- **Fact-preservation warnings**: Check user-specified names and recognizable dates, amounts, and links. Flagged rewrites are not saved to history.
+- **Reliable generation**: Stream an unverified preview, retry temporary failures, and fall back to a second Gemini model. Rewrites are limited to 100 per user per UTC day.
+- **Responsive Design**: A blue, responsive interface for desktop and mobile.
 - **Personalized User Experience**: User-specific session management and history tracking.
 - **Database Integration**: Scalable and secure data storage with PostgreSQL.
-- **Dynamic Animations**: Engaging UI elements such as the wave effect for login screens.
+- **Dynamic Animations**: Click the Three.js spheres on the signed-out landing page to create shockwaves. A static fallback and reduced-motion support are included.
 - **History Tracking**: View past rephrased emails with timestamps.
 
 
@@ -25,9 +28,9 @@ FaithfulMail is a web application built with Django that helps users write profe
 
 ## Tech Stack
 - **Backend**: Django (Python)
-- **Frontend**: HTML, Tailwind CSS
+- **Frontend**: HTML, CSS, JavaScript, Three.js
 - **Database**: PostgreSQL
-- **API Integration**: Hugging Face (for AI-based text rephrasing)
+- **API Integration**: Google Gemini (for AI-based text rephrasing)
 - **Authentication**: Auth0 (Google Login and Email/Password support)
 
 
@@ -49,7 +52,7 @@ faithful-mail/
 │   │   └── index.html
 │   ├── urls.py               
 │   ├── utils/                
-│   │   └── huggingface.py    
+│   │   └── gemini.py    
 │   ├── views.py              
 │   └── wsgi.py               
 │
@@ -70,7 +73,7 @@ faithful-mail/
 
 ---
 ### Home Page  
-**Description**: A clean and intuitive interface for users to start their email creation journey, featuring a dynamic wave effect.  
+**Description**: A landing page with interactive blue spheres; the screenshot below shows an earlier design.  
 **Screenshot**:  
 
 <img src="https://github.com/user-attachments/assets/629485fd-e2a4-4b71-b166-537ff5a578ba" alt="Screen" width="45%">
@@ -132,14 +135,22 @@ faithful-mail/
    DB_HOST=your-database-host
    DB_PORT=your-database-port
 
-   HUGGING_FACE_API_KEY=your-hugging-face-key
+   GEMINI_API_KEY=your-gemini-api-key
    
    ```
 
    For Neon, use the username and password from your Neon connection details and add
    `PGSSLMODE=require` to enforce SSL. If `DB_USER` is omitted, it defaults to `postgres`.
-   The Hugging Face token needs Inference Providers permission. Email text is sent to
-   an inference provider using `deepseek-ai/DeepSeek-V4.1-Flash`; usage may incur charges.
+   Email text is sent to Google Gemini using `gemini-3.5-flash-lite`. Free-tier usage is
+   subject to limits, and Google may use free-tier content to improve its products.
+   The fallback model is `gemini-3.1-flash-lite`; both models must be available to
+   the configured account. Temporary errors are retried twice per model, with a
+   60-second network timeout per attempt. Each valid submission counts once toward
+   the daily limit, including failures. The PostgreSQL-backed limit is shared across
+   workers and resets at midnight UTC. A streamed preview is unverified until the
+   rewrite completes and is checked; interrupted previews may not be saved.
+   Streaming holds a WSGI worker during generation; deployment proxies must not
+   buffer the response if live previews are desired. No background queue is required.
 
 5. Run database migrations:
    ```bash
@@ -164,7 +175,12 @@ faithful-mail/
 ### Rephrase Emails
 
 1. After login in, use the form to input text.
-2. Submit the form to get a professionally rephrased text.
+2. Choose a tone (Professional is the default).
+3. Optionally enter names exactly as written, one per line, then submit the form.
+4. Review the rewrite and any fact warnings before using it.
+
+The check is best-effort: it cannot identify every fact or detect changes to meaning.
+Always review the generated email, including dates, amounts, names, and links.
 
 
 ### View History 
