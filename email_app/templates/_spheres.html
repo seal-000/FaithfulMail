@@ -1,0 +1,291 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+  (() => {
+    const container = document.getElementById("sphere-canvas");
+    const stage = document.getElementById("hero-visual");
+    if (!container || !stage) return;
+    if (!window.THREE) {
+      console.warn("Three.js could not be loaded; showing the static background.");
+      return;
+    }
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({alpha: true, antialias: true});
+    } catch (error) {
+      console.warn("WebGL is unavailable; showing the static background.", error);
+      return;
+    }
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.z = 24;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const environmentColors = ["#12295a", "#316cc3", "#9bd7ff", "#e7f6ff", "#3367ae", "#1a3977"];
+    const faces = environmentColors.map((color, index) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 128;
+      const context = canvas.getContext("2d");
+      const gradient = context.createLinearGradient(0, 0, 128, 128);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(0.5, environmentColors[(index + 1) % environmentColors.length]);
+      gradient.addColorStop(1, environmentColors[(index + 2) % environmentColors.length]);
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 128, 128);
+      const softbox = context.createRadialGradient(64, 40, 2, 64, 40, 52);
+      softbox.addColorStop(0, "rgba(255,255,255,.9)");
+      softbox.addColorStop(1, "rgba(255,255,255,0)");
+      context.fillStyle = softbox;
+      context.fillRect(0, 0, 128, 128);
+      return canvas;
+    });
+    const environment = new THREE.CubeTexture(faces);
+    environment.needsUpdate = true;
+    scene.environment = environment;
+    scene.add(new THREE.AmbientLight(0xdcecff, 0.7));
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    rimLight.position.set(-5, 12, 12);
+    scene.add(rimLight);
+    const blueLight = new THREE.PointLight(0x67b8ff, 2.8, 60);
+    blueLight.position.set(12, -4, 12);
+    scene.add(blueLight);
+
+    const geometry = new THREE.SphereGeometry(1, 32, 32);
+    const palette = [0xc6e8ff, 0x7bc2ff, 0x4b94e6, 0x2d67c4, 0xa2d3ff, 0x2a559e];
+    const spheres = Array.from({length: 17}, (_, index) => {
+      const radius = index < 3 ? 1.35 + index * 0.15 : THREE.MathUtils.randFloat(0.42, 1.1);
+      const material = new THREE.MeshPhysicalMaterial({
+        color: palette[index % palette.length],
+        metalness: 0.55,
+        roughness: 0.2,
+        clearcoat: 1,
+        clearcoatRoughness: 0.1,
+        envMap: environment,
+        envMapIntensity: 1.6,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.scale.setScalar(radius);
+      mesh.position.set(
+        THREE.MathUtils.randFloatSpread(20),
+        THREE.MathUtils.randFloatSpread(15),
+        THREE.MathUtils.randFloatSpread(6)
+      );
+      scene.add(mesh);
+      return {
+        mesh,
+        radius,
+        velocity: new THREE.Vector3(
+          THREE.MathUtils.randFloatSpread(0.8),
+          THREE.MathUtils.randFloatSpread(0.8),
+          THREE.MathUtils.randFloatSpread(0.3)
+        ),
+        phase: Math.random() * Math.PI * 2,
+      };
+    });
+
+    const clock = new THREE.Clock();
+    const pointer = new THREE.Vector2();
+    const pointerWorld = new THREE.Vector3();
+    const raycaster = new THREE.Raycaster();
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+    const direction = new THREE.Vector3();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const ringGeometry = new THREE.RingGeometry(0.94, 1, 64);
+    const shockwaves = [];
+    let pointerActive = false;
+    let frame;
+
+    function removeShockwave(shockwave) {
+      scene.remove(shockwave.mesh);
+      shockwave.mesh.material.dispose();
+    }
+
+    function createShockwave(sphere) {
+      if (reducedMotion.matches) return;
+      if (shockwaves.length >= 8) removeShockwave(shockwaves.shift());
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xc5efff,
+        transparent: true,
+        opacity: 0.8,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const mesh = new THREE.Mesh(ringGeometry, material);
+      mesh.position.copy(sphere.mesh.position);
+      mesh.position.z += sphere.radius + 0.1;
+      mesh.scale.setScalar(sphere.radius);
+      scene.add(mesh);
+      shockwaves.push({mesh, radius: sphere.radius, age: 0});
+
+      for (const other of spheres) {
+        if (other === sphere) continue;
+        direction.subVectors(other.mesh.position, sphere.mesh.position);
+        direction.z = 0;
+        const distance = direction.length();
+        if (distance > 0.01 && distance < 10) {
+          other.velocity.addScaledVector(direction.normalize(), (1 - distance / 10) * 5);
+          other.velocity.clampLength(0, 4);
+        }
+      }
+    }
+
+    function resize() {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (!width || !height) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+      renderer.render(scene, camera);
+    }
+
+    function setPointer(event) {
+      const rect = stage.getBoundingClientRect();
+      pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    }
+
+    function movePointer(event) {
+      if (event.pointerType === "touch") return;
+      setPointer(event);
+      pointerActive = true;
+    }
+
+    function pressSphere(event) {
+      if (reducedMotion.matches || event.button !== 0) return;
+      setPointer(event);
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(spheres.map((sphere) => sphere.mesh), false)[0];
+      if (hit) createShockwave(spheres.find((sphere) => sphere.mesh === hit.object));
+    }
+
+    function activateWithKeyboard(event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const projected = new THREE.Vector3();
+      let closest = null;
+      let closestDistance = Infinity;
+      for (const sphere of spheres) {
+        projected.copy(sphere.mesh.position).project(camera);
+        if (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1) continue;
+        const distance = projected.x * projected.x + projected.y * projected.y;
+        if (distance < closestDistance) {
+          closest = sphere;
+          closestDistance = distance;
+        }
+      }
+      if (closest) createShockwave(closest);
+    }
+
+    function animate() {
+      frame = requestAnimationFrame(animate);
+      if (document.hidden) return;
+      const frameDelta = clock.getDelta();
+      const delta = Math.min(frameDelta, 0.033);
+      const elapsed = clock.elapsedTime;
+      blueLight.position.x = Math.cos(elapsed * 0.3) * 12;
+      if (pointerActive) {
+        raycaster.setFromCamera(pointer, camera);
+        raycaster.ray.intersectPlane(plane, pointerWorld);
+      }
+
+      for (const sphere of spheres) {
+        const position = sphere.mesh.position;
+        sphere.velocity.x += (-position.x * 0.03 + Math.cos(elapsed * 0.5 + sphere.phase) * 0.08) * delta;
+        sphere.velocity.y += (-position.y * 0.03 + Math.sin(elapsed * 0.6 + sphere.phase) * 0.08) * delta;
+        if (pointerActive) {
+          direction.subVectors(position, pointerWorld);
+          const distance = direction.length();
+          if (distance > sphere.radius + 0.5 && distance < 4.5) {
+            sphere.velocity.addScaledVector(direction.normalize(), (1 - distance / 4.5) * 3 * delta);
+          }
+        }
+        sphere.velocity.multiplyScalar(0.995);
+        position.addScaledVector(sphere.velocity, delta);
+        const boundX = Math.max(5, 10 * camera.aspect);
+        if (Math.abs(position.x) > boundX) {
+          position.x = Math.sign(position.x) * boundX;
+          sphere.velocity.x = -Math.sign(position.x) * Math.abs(sphere.velocity.x);
+        }
+        if (Math.abs(position.y) > 8) {
+          position.y = Math.sign(position.y) * 8;
+          sphere.velocity.y = -Math.sign(position.y) * Math.abs(sphere.velocity.y);
+        }
+      }
+
+      for (let i = 0; i < spheres.length; i++) {
+        for (let j = i + 1; j < spheres.length; j++) {
+          const a = spheres[i];
+          const b = spheres[j];
+          direction.subVectors(b.mesh.position, a.mesh.position);
+          const distance = direction.length();
+          const overlap = a.radius + b.radius - distance;
+          if (overlap > 0 && distance > 0.001) {
+            direction.divideScalar(distance);
+            a.mesh.position.addScaledVector(direction, -overlap * 0.5);
+            b.mesh.position.addScaledVector(direction, overlap * 0.5);
+          }
+        }
+      }
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const shockwave = shockwaves[i];
+        shockwave.age += frameDelta;
+        const progress = Math.min(shockwave.age / 0.8, 1);
+        shockwave.mesh.scale.setScalar(shockwave.radius + progress * 9);
+        shockwave.mesh.material.opacity = 0.8 * (1 - progress);
+        if (progress === 1) {
+          removeShockwave(shockwave);
+          shockwaves.splice(i, 1);
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    function updateMotionPreference() {
+      if (reducedMotion.matches) {
+        cancelAnimationFrame(frame);
+        shockwaves.splice(0).forEach(removeShockwave);
+        stage.removeAttribute("role");
+        stage.removeAttribute("tabindex");
+        stage.removeAttribute("aria-label");
+        renderer.render(scene, camera);
+      } else {
+        stage.setAttribute("role", "button");
+        stage.setAttribute("tabindex", "0");
+        stage.setAttribute("aria-label", "Interactive spheres. Click a sphere, or press Enter or Space, to create a shockwave.");
+        clock.getDelta();
+        animate();
+      }
+    }
+
+    const observer = window.ResizeObserver ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(container);
+    else window.addEventListener("resize", resize);
+    stage.addEventListener("pointermove", movePointer);
+    stage.addEventListener("pointerleave", () => { pointerActive = false; });
+    stage.addEventListener("pointerdown", pressSphere);
+    stage.addEventListener("keydown", activateWithKeyboard);
+    reducedMotion.addEventListener("change", updateMotionPreference);
+    resize();
+    stage.classList.add("scene-ready");
+    updateMotionPreference();
+    window.addEventListener("pagehide", (event) => {
+      if (event.persisted) return;
+      cancelAnimationFrame(frame);
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", resize);
+      reducedMotion.removeEventListener("change", updateMotionPreference);
+      geometry.dispose();
+      ringGeometry.dispose();
+      shockwaves.forEach(removeShockwave);
+      spheres.forEach((sphere) => sphere.mesh.material.dispose());
+      environment.dispose();
+      renderer.dispose();
+    });
+  })();
+</script>
