@@ -1,42 +1,55 @@
 <!DOCTYPE html>
-<html>
-<head>
-    <title>History</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
-
-<header class="w-full bg-blue-200 p-4  flex justify-between items-center">
-    <h1 class="text-xl font-bold">FaithfulMail</h1>
-    {% if session %}
-        <a href="/" class="text-blue-700 hover:underline">Home</a>
-    {% endif %}
-</header>
-
-<body class="bg-blue-100 min-h-screen flex flex-col items-center pb-4">
-
-   
-  
-
-    <h1 class="text-4xl font-bold mb-6 pt-8">User History</h1>
-    {% if session %}
-        <div class="bg-white shadow-md rounded-lg p-6 w-full max-w-6xl">
-            <p class="text-lg mb-4"><strong>Email:</strong> {{ session.userinfo.email }}</p>
-            
-            <h2 class="text-2xl font-semibold mb-4">History Data</h2>
-            <ul class="space-y-4">
-                {% for history in user_history %}
-                    <li class="bg-gray-50 p-4 rounded shadow">
-                        <p><strong>Date:</strong> {{ history.created_at }}</p>
-                        <p><strong>Original Text:</strong></p>
-                        <pre class="bg-gray-100 p-2 rounded mb-2 overflow-x-auto">{{ history.original_text }}</pre>
-                        <p><strong>Rephrased Text:</strong></p>
-                        <pre class="bg-gray-100 p-2 rounded overflow-x-auto">{{ history.rephrased_text }}</pre>
-                    </li>
-                {% endfor %}
-            </ul>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History | FaithfulMail</title>
+    {% include "_styles.html" %}
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="{% url 'index' %}" aria-label="FaithfulMail home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path></svg>
+        </span>
+        FaithfulMail
+      </a>
+      <nav class="nav-actions" aria-label="Main navigation">
+        <a class="nav-link" href="{% url 'index' %}">Workspace</a>
+        {% if session %}<a class="button button-light button-small" href="{% url 'logout' %}">Log out</a>{% endif %}
+      </nav>
+    </header>
+    <main class="app-main">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">Your writing workspace</span>
+          <h1>Your history.</h1>
+          <p>Revisit your past messages and rewrites.</p>
         </div>
-    {% else %}
-        <p class="text-lg text-red-500">No user session found.</p>
-    {% endif %}
-</body>
+        <a class="button button-light button-small" href="{% url 'index' %}">Back to workspace</a>
+      </div>
+      <section class="panel" aria-labelledby="history-title">
+        <h2 class="panel-title" id="history-title">Saved messages</h2>
+        {% if session %}
+          <p class="panel-description">For {{ session.userinfo.email }}</p>
+          <ul class="history-list">
+            {% for history in user_history %}
+              <li class="history-entry">
+                <div class="history-date">{{ history.created_at }}</div>
+                <div class="history-grid">
+                  <div><div class="history-label">Original text</div><pre class="history-text">{{ history.original_text }}</pre></div>
+                  <div><div class="history-label">Rephrased text</div><pre class="history-text">{{ history.rephrased_text }}</pre></div>
+                </div>
+              </li>
+            {% empty %}
+              <li class="empty-history">No saved messages yet. Your completed rewrites will appear here.</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="empty-history">No user session found. Please log in to view your history.</p>
+        {% endif %}
+      </section>
+    </main>
+    <footer class="site-footer">&copy; 2024 Miranda Casan &middot; Made for more thoughtful communication.</footer>
+  </body>
 </html>
