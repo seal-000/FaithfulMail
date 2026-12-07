@@ -9,3 +9,9 @@ class RephrasedText(models.Model):
 
     def __str__(self):
         return f"{self.user_email} - {self.created_at}"
+
+
+class RewriteRateLimit(models.Model):
+    user_key = models.CharField(max_length=64, unique=True)
+    day = models.DateField()
+    count = models.PositiveIntegerField(default=0)
