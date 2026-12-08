@@ -46,10 +46,14 @@ class PageDesignTests(SimpleTestCase):
         self.assertContains(response, 'id="sphere-canvas"')
         self.assertContains(response, 'class="scene-fallback"')
         self.assertContains(response, 'href="/login"')
+        self.assertContains(response, 'href="https://github.com/seal-000/faithful-mail"')
+        self.assertContains(response, 'aria-label="View FaithfulMail on GitHub"')
+        self.assertContains(response, 'title="View project on GitHub"')
 
         request.session = {"user": {"userinfo": {"name": "Test", "sub": "test"}}}
         response = index(request)
         self.assertNotContains(response, 'id="sphere-canvas"')
+        self.assertNotContains(response, 'href="https://github.com/seal-000/faithful-mail"')
         self.assertContains(response, 'id="rephrase-form"')
         self.assertContains(response, 'id="result-placeholder"')
 
