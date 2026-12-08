@@ -65,40 +65,32 @@ faithful-mail/
 ```
 ## Demo
 
+[Try FaithfulMail live](https://faithful-mail.vercel.app/)
+
+### Home Page
+
+The landing page features interactive blue spheres.
+
+![FaithfulMail landing page with interactive blue spheres](login.png)
+
+### Login and Authorization
+
+Sign in with Google or email through Auth0.
+
+<img src="login-continue.png" alt="FaithfulMail login form" width="45%">
 
 
-### Login Page  
-**Description**: Secure login with Google or email authentication.  
-**Screenshot**:  
-<img src="https://github.com/user-attachments/assets/28ab5c14-41bf-4a9d-9b27-58ec31696720" alt="Screenshot 1" width="35%">
+### Email Workspace
 
----
-### Home Page  
-**Description**: A landing page with interactive blue spheres; the screenshot below shows an earlier design.  
-**Screenshot**:  
+Enter a message, choose a tone, and review the rephrased email.
 
-<img src="https://github.com/user-attachments/assets/629485fd-e2a4-4b71-b166-537ff5a578ba" alt="Screen" width="45%">
+![FaithfulMail email workspace with tone selection](dashboard.png)
 
----
+### History
 
-### AI Rephrasing Interface  
-**Description**: Enter plain text, and the assistant transforms it into a professional email.  
-**Screenshot**:  
-<img src="https://github.com/user-attachments/assets/6d17f0fd-f769-4899-a9bc-d97f62eec706" alt="Screenshot 2" width="50%">
+Review previously saved messages and rewrites.
 
-
----
-
-### History Page  
-**Description**: A detailed log of past rephrased texts with timestamps for easy reference.  
-**Screenshot**:  
-
-
-<div style="display: flex; align-items: center; justify-content: space-around;">
-  <img src="https://github.com/user-attachments/assets/4f81056d-ba1e-4c75-957b-3e449e5a590c" alt="Screenshot 3" width="45%">
-  <img src="https://github.com/user-attachments/assets/42308350-b45a-4567-b593-b594569002fb" alt="Screenshot 2024-11-24 014054" width="40%">
-</div>
-
+![FaithfulMail history page showing original messages and rewrites](history-redacted.png)
 
 
 ## Installation
@@ -183,6 +175,26 @@ faithful-mail/
 The check is best-effort: it cannot identify every fact or detect changes to meaning.
 Always review the generated email, including dates, amounts, names, and links.
 
+### Fact-check evaluation
+
+Run the local, hand-written evaluation with:
+
+```bash
+python fact_check_evaluation.py
+```
+
+It compares 40 synthetic original/rewrite pairs: 20 with an injected change
+and 20 with the same intended facts. Names, dates, amounts, and links each
+have five examples in each group. The checker flagged **16 of 20** changed
+examples and flagged **3 of 20** unchanged examples. The four misses were
+added details where the original detail was still present; the three warnings
+were equivalent details written differently. Because the checker asks for exact
+names and fact text, those formatting warnings are expected from its current
+design.
+
+These are curated examples, not real emails or Gemini-generated rewrites, and
+the results do not measure performance on real-world messages. The evaluation
+calls the fact checker directly; it does not call Gemini or test the full app.
 
 ### View History 
 
