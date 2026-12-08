@@ -28,7 +28,7 @@ FaithfulMail is a web application built with Django that helps users write profe
 
 
 ## Tech Stack
-- **Backend**: Django (Python)
+- **Backend**: Django (Python) 
 - **Frontend**: HTML, CSS, JavaScript, Three.js
 - **Database**: PostgreSQL
 - **API Integration**: Google Gemini (for AI-based text rephrasing)
